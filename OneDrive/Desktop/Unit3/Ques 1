@@ -1,0 +1,126 @@
+class BankAccount:
+
+    total_accounts = 0
+    interest_rate = 5
+
+    def __init__(self, acc_no, balance):
+        self._account_no = acc_no
+        self.__balance = balance
+        self.history = []
+
+        BankAccount.total_accounts += 1
+
+    def deposit(self, amount):
+        if amount > 0:
+            self.__balance += amount
+            self.history.append("Deposited " + str(amount))
+            print("Deposit successful")
+        else:
+            print("Invalid amount")
+
+    def withdraw(self, amount):
+        if amount <= 0:
+            print("Invalid amount")
+        elif amount <= self.__balance:
+            self.__balance -= amount
+            self.history.append("Withdrawn " + str(amount))
+            print("Withdrawal successful")
+        else:
+            print("Insufficient balance")
+
+    def transfer(self, other, amount):
+        if amount > 0 and amount <= self.__balance:
+            self.__balance -= amount
+            other.__balance += amount
+
+            self.history.append("Transferred " + str(amount))
+            other.history.append("Received " + str(amount))
+
+            print("Transfer successful")
+        else:
+            print("Transfer failed")
+
+    def show_balance(self):
+        print("Balance:", self.__balance)
+
+    def show_history(self):
+        print(self.history)
+
+    @classmethod
+    def update_interest(cls, rate):
+        cls.interest_rate = rate
+
+    @staticmethod
+    def validate_account(acc_no):
+        return str(acc_no).isdigit() and len(str(acc_no)) == 10
+
+
+accounts = {}
+
+while True:
+    print("\n1. Create Account")
+    print("2. Deposit")
+    print("3. Withdraw")
+    print("4. Transfer")
+    print("5. Check Balance")
+    print("6. Transaction History")
+    print("7. Update Interest")
+    print("8. Exit")
+
+    choice = input("Enter choice: ")
+
+    if choice == '1':
+        acc = input("Enter 10 digit account number: ")
+
+        if BankAccount.validate_account(acc):
+            if acc not in accounts:
+                accounts[acc] = BankAccount(acc, 0)
+                print("Account created")
+            else:
+                print("Account already exists")
+        else:
+            print("Invalid account number")
+
+    elif choice in ['2', '3', '5', '6']:
+        acc = input("Enter account number: ")
+
+        if acc not in accounts:
+            print("Account not found")
+            continue
+
+        if choice == '2':
+            amount = float(input("Enter deposit amount: "))
+            accounts[acc].deposit(amount)
+
+        elif choice == '3':
+            amount = float(input("Enter withdrawal amount: "))
+            accounts[acc].withdraw(amount)
+
+        elif choice == '5':
+            accounts[acc].show_balance()
+
+        else:
+            accounts[acc].show_history()
+
+    elif choice == '4':
+        a = input("Sender account: ")
+        b = input("Receiver account: ")
+
+        if a in accounts and b in accounts:
+            amount = float(input("Enter amount: "))
+            accounts[a].transfer(accounts[b], amount)
+        else:
+            print("Account not found")
+
+    elif choice == '7':
+        rate = float(input("Enter new interest rate: "))
+        BankAccount.update_interest(rate)
+        print("Interest rate:", BankAccount.interest_rate)
+
+    elif choice == '8':
+        break
+
+    else:
+        print("Invalid choice")
+
+print("Total Accounts:", BankAccount.total_accounts)
