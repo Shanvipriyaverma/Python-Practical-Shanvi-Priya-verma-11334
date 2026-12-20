@@ -1,0 +1,78 @@
+# Name: [Your Name]
+# Roll No: [Your Roll No]
+# Unit: 5
+# Question No: 5.1
+# Topic: End-to-End Sales Data Cleaning & Aggregation
+
+import numpy as np
+import pandas as pd
+
+# 1. Create the base data (15 transactions, with some missing values)
+data = {
+    "Order_ID": [101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115],
+    "Date": ["2026-01-05", "2026-01-07", "2026-01-09", "2026-01-12", "2026-01-15",
+             "2026-01-18", "2026-01-20", "2026-01-22", "2026-01-25", "2026-01-28",
+             "2026-02-01", "2026-02-03", "2026-02-05", "2026-02-08", "2026-02-10"],
+    "Region": ["North", "South", "East", "West", "North", "South", np.nan, "East", "West",
+               "North", "South", "East", "West", "North", np.nan],
+    "Category": ["Electronics", "Clothing", "Groceries"] * 5,
+    "Product": ["Laptop", "T-Shirt", "Rice", "Phone", "Jeans", "Milk", "Tablet", "Jacket",
+                "Bread", "Headphones", "Shoes", "Oil", "Camera", "Socks", "Eggs"],
+    "Units_Sold": [2, 5, np.nan, 1, 3, 10, 2, 1, 4, 3, np.nan, 6, 1, 8, 12],
+    "Unit_Price": [55000, 500, 60, 30000, 1500, 50, 25000, 2000, 40, 3000, 2500, 150, 45000, 200, 8],
+}
+df = pd.DataFrame(data)
+
+# 2. Add 2 duplicate rows on purpose
+df = pd.concat([df, df.iloc[[0, 5]]], ignore_index=True)
+print("Shape before cleaning:", df.shape)
+print("\nMissing values:\n", df.isna().sum())
+
+# 3. Remove duplicates
+df = df.drop_duplicates()
+print("\nShape after removing duplicates:", df.shape)
+
+# 4. Impute missing values
+df["Units_Sold"] = df["Units_Sold"].fillna(df["Units_Sold"].median())  # numeric -> median
+df["Region"] = df["Region"].fillna(df["Region"].mode()[0])            # text -> mode
+df["Units_Sold"] = df["Units_Sold"].astype(int)
+df["Date"] = pd.to_datetime(df["Date"])
+
+# 5. Total sales using Series arithmetic
+df["Total_Sales"] = df["Units_Sold"] * df["Unit_Price"]
+
+# 6. Data alignment: discounts exist only for some rows.
+#    pandas matches them by index label, and the rest become NaN.
+discount = pd.Series([0.10, 0.05, 0.00], index=[0, 3, 6])
+df["Discount"] = discount
+df["Discount"] = df["Discount"].fillna(0)
+df["Net_Sales"] = df["Total_Sales"] * (1 - df["Discount"])
+
+# 7. Filtering with loc and iloc
+high_value = df.loc[df["Net_Sales"] > 50000, ["Order_ID", "Product", "Net_Sales"]]
+print("\nHigh-value orders (Net_Sales > 50000):\n", high_value)
+
+first_five_rows = df.iloc[:5, :4]
+print("\nFirst five rows, first four columns:\n", first_five_rows)
+
+# 8. Grouped summaries with groupby + agg
+by_region = df.groupby("Region").agg(
+    Total_Sum=("Net_Sales", "sum"),
+    Average=("Net_Sales", "mean"),
+    Orders=("Order_ID", "count"),
+).round(2)
+print("\nSummary by Region:\n", by_region)
+
+by_category = df.groupby("Category").agg(
+    Total_Sum=("Net_Sales", "sum"),
+    Average=("Net_Sales", "mean"),
+    Orders=("Order_ID", "count"),
+).round(2)
+print("\nSummary by Category:\n", by_category)
+
+# 9. Descriptive statistics
+print("\nDescribe:\n", df[["Units_Sold", "Unit_Price", "Total_Sales"]].describe())
+
+# 10. Save the cleaned data
+df.to_csv("sales_cleaned.csv", index=False)
+print("\nCleaned data saved to sales_cleaned.csv")
