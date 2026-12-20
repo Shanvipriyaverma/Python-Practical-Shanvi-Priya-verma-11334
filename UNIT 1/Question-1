@@ -1,0 +1,108 @@
+# Name: [Your Name]
+# Roll No: [Your Roll No]
+# Unit: 1
+# Question No: 1.1
+# Topic: Menu-Driven Number Theory & Pattern Suite
+
+def get_positive_int(prompt):
+    """Keep asking until the user types a positive whole number."""
+    while True:
+        try:
+            value = int(input(prompt))   # explicit type casting: str -> int
+        except ValueError:
+            print("Invalid input. Please type a whole number.")
+            continue
+        if value <= 0:
+            print("Number must be greater than 0.")
+            continue
+        return value
+
+
+def prime_factors(n):
+    """Return the prime factors of n, e.g. 60 -> [2, 2, 3, 5]."""
+    factors = []
+    divisor = 2
+    while divisor * divisor <= n:
+        while n % divisor == 0:
+            factors.append(divisor)
+            n //= divisor
+        divisor += 1
+    if n > 1:
+        factors.append(n)
+    return factors
+
+
+def is_prime(n):
+    if n < 2:
+        return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+
+def is_armstrong(n):
+    """An Armstrong number equals the sum of its digits raised to the number of digits."""
+    digits = str(n)
+    power = len(digits)
+    total = 0
+    for d in digits:
+        total += int(d) ** power
+    return total == n
+
+
+def is_palindrome(n):
+    text = str(n)
+    return text == text[::-1]
+
+
+def gcd_and_lcm(a, b):
+    x, y = a, b
+    while y != 0:                  # Euclid's algorithm using the % operator
+        x, y = y, x % y
+    gcd = x
+    lcm = (a * b) // gcd
+    return gcd, lcm
+
+
+def print_pyramid(rows):
+    for i in range(1, rows + 1):           # outer loop: one line per row
+        print(" " * (rows - i), end="")    # leading spaces to centre the pyramid
+        for j in range(1, i + 1):          # inner loop: numbers in the row
+            print(j, end=" ")
+        print()
+
+
+def main():
+    print("=== Number Theory & Pattern Suite ===")
+    while True:
+        print("\n1. Prime factors & prime check")
+        print("2. Armstrong & palindrome check")
+        print("3. GCD & LCM")
+        print("4. Numeric pyramid")
+        print("5. (Reserved for a future option)")
+        print("0. Exit")
+        choice = input("Enter your choice: ").strip()
+
+        if choice not in ("0", "1", "2", "3", "4", "5"):
+            print("Invalid choice. Please pick from the menu.")
+            continue                   # re-prompt without running the rest of the loop
+
+        if choice == "0":
+            print("Goodbye!")
+            break                      # exit the menu loop
+
+        if choice == "1":
+            n = get_positive_int("Enter a number: ")
+            if is_prime(n):
+                print(f"{n} is a prime number.")
+            else:
+                print(f"{n} is not a prime number.")
+            if n == 1:
+                print("1 has no prime factors.")
+            else:
+                print("Prime factors:", " x ".join(map(str, prime_factors(n))))
+
+        elif choice == "2":
+            n = get_positive_int("Enter a number: ")
+            print("Armstrong number:", "Yes" if is_armstron

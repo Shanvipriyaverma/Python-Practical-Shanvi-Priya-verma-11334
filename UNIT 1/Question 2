@@ -1,0 +1,111 @@
+# Name: [Your Name]
+# Roll No: [Your Roll No]
+# Unit: 1
+# Question No: 1.2
+# Topic: Text Forensics & Password Policy Auditor
+
+import re
+
+
+def get_word_list(text):
+    """Split the text into words, keeping only letters and digits."""
+    words = []
+    for raw in text.split():
+        word = "".join(ch for ch in raw if ch.isalnum())
+        if word:
+            words.append(word)
+    return words
+
+
+def count_sentences(text):
+    parts = re.split(r"[.!?]+", text)      # split on sentence-ending punctuation
+    return len([p for p in parts if p.strip()])
+
+
+def char_breakdown(text):
+    counts = {"Uppercase": 0, "Lowercase": 0, "Digits": 0,
+              "Spaces": 0, "Special symbols": 0}
+    for ch in text:
+        if ch.isupper():
+            counts["Uppercase"] += 1
+        elif ch.islower():
+            counts["Lowercase"] += 1
+        elif ch.isdigit():
+            counts["Digits"] += 1
+        elif ch.isspace():
+            counts["Spaces"] += 1
+        else:
+            counts["Special symbols"] += 1
+    return counts
+
+
+def is_palindrome_word(word):
+    w = word.lower()
+    return len(w) > 1 and w == w[::-1]     # string slicing reverses the word
+
+
+def mask_email(email):
+    """Show the first 2 characters of the name, hide the rest: ra***@gmail.com"""
+    local, domain = email.split("@")
+    return local[:2] + "*" * (len(local) - 2) + "@" + domain
+
+
+def masked_preview(text):
+    # Mask email addresses
+    preview = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+",
+                     lambda m: mask_email(m.group()), text)
+    # Mask long digit runs (phone numbers), keeping only the last 4 digits
+    preview = re.sub(r"\d{6,}",
+                     lambda m: "*" * (len(m.group()) - 4) + m.group()[-4:], preview)
+    return preview
+
+
+def check_password(pwd):
+    """Check the 5 rules and return a list of (rule, passed) pairs."""
+    return [
+        ("Length of at least 10 characters", len(pwd) >= 10),
+        ("Mixed case (upper and lower)",
+         any(c.isupper() for c in pwd) and any(c.islower() for c in pwd)),
+        ("Contains a digit", any(c.isdigit() for c in pwd)),
+        ("Contains a symbol", any(not c.isalnum() and not c.isspace() for c in pwd)),
+        ("No spaces", not any(c.isspace() for c in pwd)),
+    ]
+
+
+def main():
+    print("=== Text Forensics Report ===")
+    paragraph = input("Enter a paragraph: ").strip()
+    if not paragraph:
+        print("No text entered. Exiting.")
+        return
+
+    words = get_word_list(paragraph)
+    print(f"\nWord count       : {len(words)}")
+    print(f"Sentence count   : {count_sentences(paragraph)}")
+
+    print("\nCharacter breakdown:")
+    for label, value in char_breakdown(paragraph).items():
+        print(f"  {label:<16}: {value}")
+
+    palindromes = [w for w in words if is_palindrome_word(w)]
+    print("\nPalindrome words:", ", ".join(palindromes) if palindromes else "None")
+
+    print("\nReversed words:", " ".join(w[::-1] for w in words))
+    print("\nMasked preview:")
+    print(masked_preview(paragraph))
+
+    print("\n=== Password Policy Audit ===")
+    pwd = input("Enter a candidate password: ")
+    score = 0
+    for rule, passed in check_password(pwd):
+        print(f"  [{'PASS' if passed else 'FAIL'}] {rule}")
+        if passed:
+            score += 1
+
+    labels = {5: "Very strong", 4: "Strong", 3: "Medium"}
+    strength = labels.get(score, "Weak")
+    print(f"\nStrength score: {score}/5 ({strength})")
+
+
+if __name__ == "__main__":
+    main()
