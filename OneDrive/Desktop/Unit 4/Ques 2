@@ -1,0 +1,120 @@
+# Name: [Your Name]
+# Roll No: [Your Roll No]
+# Unit: 4
+# Question No: 4.2
+# Topic: Structured Data ETL Pipeline (CSV -> JSON & XML & HTML)
+
+import csv
+import json
+import xml.etree.ElementTree as ET
+from html import escape
+
+CSV_FILE = "students.csv"
+JSON_FILE = "cleaned_students.json"
+XML_FILE = "cleaned_students.xml"
+HTML_FILE = "students_report.html"
+THRESHOLD = 60  # keep only students scoring at least this much
+
+# 1. Create the CSV file with 12 student records
+sample_rows = [
+    [1, "Aarav Sharma", "CSE", 78, "Active"],
+    [2, "Diya Verma", "CSE", 55, "Active"],
+    [3, "Rohan Gupta", "ECE", 91, "Active"],
+    [4, "Ananya Singh", "ECE", 66, "Inactive"],
+    [5, "Kabir Patel", "ME", 48, "Active"],
+    [6, "Ishita Rao", "CSE", 84, "Active"],
+    [7, "Vivaan Mehta", "ME", 72, "Active"],
+    [8, "Saanvi Nair", "ECE", 59, "Active"],
+    [9, "Arjun Das", "CSE", 95, "Active"],
+    [10, "Meera Iyer", "ME", 63, "Inactive"],
+    [11, "Reyansh Kumar", "ECE", 80, "Active"],
+    [12, "Tara Joshi", "CSE", 41, "Active"],
+]
+with open(CSV_FILE, "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(["ID", "Name", "Branch", "Score", "Status"])
+    writer.writerows(sample_rows)
+
+# 2. Read the CSV and convert types
+records = []
+with open(CSV_FILE, "r", newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f):
+        row["ID"] = int(row["ID"])
+        row["Score"] = float(row["Score"])
+        records.append(row)
+
+# 3. Summary statistics per branch: count, mean, min, max
+scores_by_branch = {}
+for r in records:
+    scores_by_branch.setdefault(r["Branch"], []).append(r["Score"])
+
+summary = {}
+for branch, scores in scores_by_branch.items():
+    summary[branch] = {
+        "count": len(scores),
+        "mean": round(sum(scores) / len(scores), 2),
+        "min": min(scores),
+        "max": max(scores),
+    }
+
+# 4. Filter records that meet the threshold
+filtered = [r for r in records if r["Score"] >= THRESHOLD]
+
+# 5. Export to JSON
+output = {"threshold": THRESHOLD, "summary": summary, "records": filtered}
+with open(JSON_FILE, "w", encoding="utf-8") as f:
+    json.dump(output, f, indent=4)
+
+# 6. Export to XML
+root = ET.Element("students", threshold=str(THRESHOLD))
+for r in filtered:
+    student = ET.SubElement(root, "student", id=str(r["ID"]))
+    ET.SubElement(student, "name").text = r["Name"]
+    ET.SubElement(student, "branch").text = r["Branch"]
+    ET.SubElement(student, "score").text = str(r["Score"])
+    ET.SubElement(student, "status").text = r["Status"]
+
+ET.indent(root)  # pretty-print (Python 3.9+)
+ET.ElementTree(root).write(XML_FILE, encoding="utf-8", xml_declaration=True)
+
+# 7. Export to a styled HTML table
+rows_html = ""
+for r in filtered:
+    rows_html += (
+        f"    <tr><td>{r['ID']}</td><td>{escape(r['Name'])}</td>"
+        f"<td>{escape(r['Branch'])}</td><td>{r['Score']:.0f}</td>"
+        f"<td>{escape(r['Status'])}</td></tr>\n"
+    )
+
+html_doc = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Student Report</title>
+<style>
+  body {{ font-family: Arial, sans-serif; margin: 30px; }}
+  h1 {{ color: #2c3e50; }}
+  table {{ border-collapse: collapse; width: 80%; }}
+  th, td {{ border: 1px solid #ccc; padding: 8px 12px; text-align: left; }}
+  th {{ background-color: #4C72B0; color: white; }}
+  tr:nth-child(even) {{ background-color: #f2f2f2; }}
+</style>
+</head>
+<body>
+<h1>Students with Score &ge; {THRESHOLD}</h1>
+<table>
+  <tr><th>ID</th><th>Name</th><th>Branch</th><th>Score</th><th>Status</th></tr>
+{rows_html}</table>
+</body>
+</html>
+"""
+with open(HTML_FILE, "w", encoding="utf-8") as f:
+    f.write(html_doc)
+
+# 8. Print the summary
+print("Summary by branch:")
+for branch, stats in summary.items():
+    print(f"  {branch}: count={stats['count']}, mean={stats['mean']}, "
+          f"min={stats['min']}, max={stats['max']}")
+print(f"\nRecords kept (score >= {THRESHOLD}): {len(filtered)} of {len(records)}")
+print(f"Files created: {JSON_FILE}, {XML_FILE}, {HTML_FILE}")
