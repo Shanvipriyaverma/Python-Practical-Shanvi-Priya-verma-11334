@@ -1,0 +1,89 @@
+# Name: [Your Name]
+# Roll No: [Your Roll No]
+# Unit: 4
+# Question No: 4.1
+# Topic: Multi-File Log Analyzer & Report Generator
+
+import random
+import re
+from collections import Counter
+from datetime import datetime, timedelta
+
+LOG_FILE = "server.log"
+REPORT_FILE = "report.txt"
+AUDIT_FILE = "audit.txt"
+
+# Words that carry no meaning for the "top words" report
+STOP_WORDS = {"on", "from", "in", "of", "to", "a", "the", "at", "below", "while", "and"}
+
+# 1. Generate a sample server.log with 25 lines (write mode 'w')
+random.seed(42)  # same log every run
+messages = {
+    "INFO": ["Server started on port 8080", "User login successful",
+             "Request served from cache", "Backup completed successfully",
+             "Configuration reloaded"],
+    "WARNING": ["High memory usage detected", "Slow response from database",
+                "Disk space below 20 percent"],
+    "ERROR": ["Database connection failed", "File not found in upload directory",
+              "Timeout while calling payment API"],
+}
+
+start_time = datetime(2026, 1, 5, 10, 0, 0)
+levels = random.choices(["INFO", "WARNING", "ERROR"], weights=[6, 3, 1], k=25)
+
+with open(LOG_FILE, "w", encoding="utf-8") as f:
+    for i, level in enumerate(levels):
+        timestamp = (start_time + timedelta(minutes=3 * i)).strftime("%Y-%m-%d %H:%M:%S")
+        message = random.choice(messages[level])
+        f.write(f"{timestamp} {level} {message}\n")
+
+# 2. Parse the log (read mode 'r', using a context manager)
+total_lines = 0
+total_words = 0
+total_chars = 0
+severity_count = Counter()
+word_counter = Counter()
+
+with open(LOG_FILE, "r", encoding="utf-8") as f:
+    for line in f:
+        line = line.rstrip("\n")
+        total_lines += 1
+        total_chars += len(line)
+        total_words += len(line.split())
+
+        # Format: "date time LEVEL message"
+        parts = line.split(" ", 3)
+        if len(parts) == 4:
+            level = parts[2]
+            severity_count[level] += 1
+
+            # Count only alphabetic words in the message, ignoring stop words
+            words = re.findall(r"[a-z]+", parts[3].lower())
+            word_counter.update(w for w in words if w not in STOP_WORDS)
+
+top_5_words = word_counter.most_common(5)
+
+# 3. Write the formatted report (write mode 'w')
+with open(REPORT_FILE, "w", encoding="utf-8") as f:
+    f.write("=" * 45 + "\n")
+    f.write("SERVER LOG ANALYSIS REPORT\n")
+    f.write("=" * 45 + "\n")
+    f.write(f"Total lines      : {total_lines}\n")
+    f.write(f"Total words      : {total_words}\n")
+    f.write(f"Total characters : {total_chars}\n\n")
+    f.write("Severity counts:\n")
+    for level in ["INFO", "WARNING", "ERROR"]:
+        f.write(f"  {level:<8}: {severity_count[level]}\n")
+    f.write("\nTop 5 most frequent words:\n")
+    for rank, (word, count) in enumerate(top_5_words, start=1):
+        f.write(f"  {rank}. {word:<12} ({count} times)\n")
+
+# 4. Append an execution timestamp to the audit log (append mode 'a')
+with open(AUDIT_FILE, "a", encoding="utf-8") as f:
+    f.write(f"Analysis of {LOG_FILE} completed at "
+            f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+
+# Show the report on screen too
+with open(REPORT_FILE, "r", encoding="utf-8") as f:
+    print(f.read())
+print(f"Audit entry appended to {AUDIT_FILE}")
